@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microsoft Agent Technology Stack - Data#3</title>
+    <style>
+        :root {
+            --d3-navy: #000025;
+            --d3-dark-teal: #00263E;
+            --d3-blue: #00AEFF;
+            --d3-blue-mid: #2DADEB;
+            --d3-cyan: #00FFFF;
+            --d3-magenta: #C81DD4;
+            --d3-purple: #3E1CA6;
+            --d3-amber: #FBAE40;
+            --d3-coral: #F26B43;
+            --d3-white: #FFFFFF;
+            --d3-silver: #D0CECE;
+            --d3-grey: #757070;
+            --d3-light-grey: #D8D8D8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--d3-navy);
+            color: var(--d3-white);
+            overflow-x: auto;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 20px;
+        }
+
+        .header-left h1 {
+            font-family: "Arial Black", sans-serif;
+            font-size: 32px;
+            font-weight: 900;
+            margin-bottom: 8px;
+            color: var(--d3-white);
+        }
+
+        .header-left p {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .header-logo img {
+            height: 36px;
+            width: auto;
+        }
+
+        /* ── Filter Bar ────────────────────────────────────────────── */
+
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .filter-label {
+            font-family: "Arial Black", sans-serif;
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-right: 4px;
+        }
+
+        .filter-btn {
+            padding: 7px 16px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            background: transparent;
+            color: rgba(255, 255, 255, 0.7);
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .filter-btn:hover {
+            border-color: var(--d3-cyan);
+            color: var(--d3-white);
+        }
+
+        .filter-btn.active {
+            border-color: var(--d3-cyan);
+            background: rgba(0, 255, 255, 0.15);
+            color: var(--d3-white);
+        }
+
+        /* ── Dimmed state (when a filter is active) ────────────────── */
+
+        .pill.dimmed {
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        .pill.highlighted {
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
+        }
+
+        .bar-pill.dimmed {
+            opacity: 0.2;
+            pointer-events: none;
+        }
+
+        .bar-subheading.dimmed {
+            opacity: 0.2;
+        }
+
+        /* ── Landscape Layout ──────────────────────────────────────── */
+
+        .landscape-wrapper {
+            display: flex;
+            gap: 1px;
+            margin-bottom: 40px;
+            background-color: var(--d3-navy);
+        }
+
+        .landscape-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .landscape-bars {
+            display: flex;
+            gap: 1px;
+            width: 480px;
+            flex-shrink: 0;
+        }
+
+        .layer {
+            display: flex;
+            gap: 0;
+            margin-bottom: 1px;
+            min-height: 100px;
+        }
+
+        .layer-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 160px;
+            padding: 16px;
+            font-family: "Arial Black", sans-serif;
+            font-size: 11px;
+            font-weight: 900;
+            text-align: center;
+            color: var(--d3-navy);
+            writing-mode: horizontal-tb;
+            white-space: normal;
+            flex-shrink: 0;
+        }
+
+        .layer-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-content: center;
+            padding: 14px 16px;
+            flex: 1;
+            background-color: rgba(255, 255, 255, 0.03);
+        }
+
+        .pill {
+            padding: 6px 12px;
+            border-radius: 2px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pill:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.15);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .bar {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .bar-title {
+            font-family: "Arial Black", sans-serif;
+            font-size: 11px;
+            font-weight: 900;
+            text-align: center;
+            color: var(--d3-navy);
+            padding: 8px 8px;
+            line-height: 1.3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 56px;
+        }
+
+        .bar-pills {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            flex: 1;
+            padding: 8px 6px;
+        }
+
+        .bar-subheading {
+            font-family: "Arial Black", sans-serif;
+            font-size: 8px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 6px 4px 3px 4px;
+            margin-top: 4px;
+            transition: opacity 0.2s ease;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .bar-subheading:first-child {
+            margin-top: 0;
+            padding-top: 2px;
+        }
+
+        .bar-pill {
+            padding: 5px 8px;
+            font-size: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.15s ease;
+            white-space: normal;
+            text-align: left;
+            display: block;
+            line-height: 1.3;
+            border-radius: 2px;
+            margin-bottom: 3px;
+        }
+
+        .bar-pill:hover {
+            filter: brightness(1.15);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px 20px;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.5);
+            border-top: 2px solid rgba(255, 255, 255, 0.1);
+            margin-top: 40px;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 20, 0.45);
+            backdrop-filter: blur(2px);
+            display: none;
+            z-index: 998;
+        }
+
+        .modal-backdrop.active {
+            display: block;
+        }
+
+        .popover {
+            position: fixed;
+            background: var(--d3-navy);
+            border: 2px solid;
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 360px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            z-index: 999;
+            display: none;
+        }
+
+        .popover.active {
+            display: block;
+        }
+
+        .popover-category {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .popover-title {
+            font-family: "Arial Black", sans-serif;
+            font-size: 16px;
+            font-weight: 900;
+            margin-bottom: 12px;
+            color: var(--d3-white);
+        }
+
+        .popover-divider {
+            height: 3px;
+            margin-bottom: 12px;
+        }
+
+        .popover-desc {
+            font-size: 12px;
+            line-height: 1.5;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 16px;
+        }
+
+        .popover-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: none;
+            border: none;
+            color: var(--d3-white);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <h1>Microsoft Agent Technology Stack</h1>
+            </div>
+            <div class="header-logo"><img src="Data3Logo.png" alt="Data#3"></div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="filter-bar" id="filter-bar">
+            <span class="filter-label">Filter by agent type:</span>
+            <!-- Buttons rendered dynamically from FILTER_OPTIONS -->
+        </div>
+
+        <div class="landscape-wrapper">
+            <div class="landscape-main">
+                <!-- Layer 1: User Experience & Channels -->
+                <div class="layer" id="layer-ux">
+                    <div class="layer-label" style="background-color: var(--d3-amber);">UX & CHANNELS</div>
+                    <div class="layer-pills" id="pills-ux"></div>
+                </div>
+
+                <!-- Layer 2: Agent Platforms & Orchestration -->
+                <div class="layer" id="layer-platforms">
+                    <div class="layer-label" style="background-color: var(--d3-blue); color: var(--d3-white);">PLATFORMS & ORCHESTRATION</div>
+                    <div class="layer-pills" id="pills-platforms"></div>
+                </div>
+
+                <!-- Layer 3: Frameworks & SDKs -->
+                <div class="layer" id="layer-frameworks">
+                    <div class="layer-label" style="background-color: var(--d3-cyan);">FRAMEWORKS & SDKS</div>
+                    <div class="layer-pills" id="pills-frameworks"></div>
+                </div>
+
+                <!-- Layer 4: AI Models & Intelligence -->
+                <div class="layer" id="layer-models">
+                    <div class="layer-label" style="background-color: var(--d3-purple); color: var(--d3-white);">AI MODELS & INTELLIGENCE</div>
+                    <div class="layer-pills" id="pills-models"></div>
+                </div>
+
+                <!-- Layer 5: Integration & Automation -->
+                <div class="layer" id="layer-orchestration">
+                    <div class="layer-label" style="background-color: #00BFA5;">INTEGRATION & AUTOMATION</div>
+                    <div class="layer-pills" id="pills-orchestration"></div>
+                </div>
+
+                <!-- Layer 6: Knowledge & Data -->
+                <div class="layer" id="layer-knowledge">
+                    <div class="layer-label" style="background-color: #2DADEB;">KNOWLEDGE & DATA</div>
+                    <div class="layer-pills" id="pills-knowledge"></div>
+                </div>
+
+                <!-- Layer 7: Infrastructure & Compute -->
+                <div class="layer" id="layer-infra">
+                    <div class="layer-label" style="background-color: var(--d3-grey); color: var(--d3-white);">INFRASTRUCTURE & COMPUTE</div>
+                    <div class="layer-pills" id="pills-infra"></div>
+                </div>
+            </div>
+
+            <!-- Right-side Cross-Cutting Bars -->
+            <div class="landscape-bars">
+                <!-- Bar 1: Security & Identity -->
+                <div class="bar" style="background-color: rgba(242, 107, 67, 0.08);">
+                    <div class="bar-title" style="background-color: var(--d3-coral);">SECURITY & IDENTITY</div>
+                    <div class="bar-pills" id="pills-security"></div>
+                </div>
+
+                <!-- Bar 2: Governance & Compliance -->
+                <div class="bar" style="background-color: rgba(200, 29, 212, 0.06);">
+                    <div class="bar-title" style="background-color: var(--d3-magenta); color: var(--d3-white);">GOVERNANCE & COMPLIANCE</div>
+                    <div class="bar-pills" id="pills-governance"></div>
+                </div>
+
+                <!-- Bar 3: Management & Observability -->
+                <div class="bar" style="background-color: rgba(208, 206, 206, 0.05);">
+                    <div class="bar-title" style="background-color: var(--d3-silver);">MANAGEMENT & OBSERVABILITY</div>
+                    <div class="bar-pills" id="pills-management"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="modal-backdrop" id="backdrop"></div>
+    <div class="popover" id="popover"></div>
+
+    <!-- Data: all technology entries, layers, and groupings -->
+    <script src="landscape-data.js"></script>
+
+    <!-- Rendering logic -->
+    <script>
+        let activeFilter = null; // null = show all
+
+        // ── Filter Bar ────────────────────────────────────────────
+
+        function renderFilterBar() {
+            const bar = document.getElementById("filter-bar");
+
+            // "All" button
+            const allBtn = document.createElement("button");
+            allBtn.className = "filter-btn active";
+            allBtn.textContent = "All";
+            allBtn.dataset.filter = "";
+            allBtn.addEventListener("click", () => setFilter(null));
+            bar.appendChild(allBtn);
+
+            // One button per FILTER_OPTIONS entry
+            FILTER_OPTIONS.forEach(opt => {
+                const btn = document.createElement("button");
+                btn.className = "filter-btn";
+                btn.textContent = opt.label;
+                btn.dataset.filter = opt.key;
+                btn.addEventListener("click", () => setFilter(opt.key));
+                bar.appendChild(btn);
+            });
+        }
+
+        function setFilter(key) {
+            activeFilter = key;
+
+            // Update button states
+            document.querySelectorAll(".filter-btn").forEach(btn => {
+                const isMatch = (key === null && btn.dataset.filter === "") ||
+                                (btn.dataset.filter === key);
+                btn.classList.toggle("active", isMatch);
+            });
+
+            applyFilter();
+        }
+
+        function applyFilter() {
+            // ── Horizontal layer pills ────────────────────────────
+            document.querySelectorAll(".pill[data-id]").forEach(pill => {
+                const id = pill.dataset.id;
+                const item = DATA[id];
+                if (!activeFilter || !item) {
+                    pill.classList.remove("dimmed", "highlighted");
+                } else {
+                    const match = item.relevance && item.relevance.includes(activeFilter);
+                    pill.classList.toggle("dimmed", !match);
+                    pill.classList.toggle("highlighted", match);
+                }
+            });
+
+            // ── Vertical bar pills ────────────────────────────────
+            document.querySelectorAll(".bar-pill[data-id]").forEach(pill => {
+                const id = pill.dataset.id;
+                const item = DATA[id];
+                if (!activeFilter || !item) {
+                    pill.classList.remove("dimmed");
+                } else {
+                    const match = item.relevance && item.relevance.includes(activeFilter);
+                    pill.classList.toggle("dimmed", !match);
+                }
+            });
+
+            // ── Bar subheadings: dim if ALL children are dimmed ───
+            document.querySelectorAll(".bar-subheading").forEach(heading => {
+                if (!activeFilter) {
+                    heading.classList.remove("dimmed");
+                    return;
+                }
+                // Walk next siblings until we hit another subheading or end
+                let allDimmed = true;
+                let sibling = heading.nextElementSibling;
+                while (sibling && !sibling.classList.contains("bar-subheading")) {
+                    if (sibling.classList.contains("bar-pill") && !sibling.classList.contains("dimmed")) {
+                        allDimmed = false;
+                        break;
+                    }
+                    sibling = sibling.nextElementSibling;
+                }
+                heading.classList.toggle("dimmed", allDimmed);
+            });
+        }
+
+        // ── Rendering ─────────────────────────────────────────────
+
+        function renderLayers() {
+            LAYERS.forEach(layer => {
+                const container = document.getElementById(`pills-${layer.id}`);
+                layer.pills.forEach(pillId => {
+                    const item = DATA[pillId];
+                    if (item) {
+                        const pill = createPill(pillId, item);
+                        container.appendChild(pill);
+                    }
+                });
+            });
+        }
+
+        function renderBars() {
+            renderBar("security", SECURITY_GROUPS, "#F26B43");
+            renderBar("governance", GOVERNANCE_GROUPS, "#C81DD4");
+            renderBar("management", MANAGEMENT_GROUPS, "#D0CECE");
+        }
+
+        function renderBar(barType, groups, accentColor) {
+            const container = document.getElementById(`pills-${barType}`);
+            groups.forEach(group => {
+                const heading = document.createElement("div");
+                heading.className = "bar-subheading";
+                heading.textContent = group.heading;
+                container.appendChild(heading);
+
+                group.items.forEach(itemId => {
+                    const item = DATA[itemId];
+                    if (item) {
+                        const pill = createBarPill(itemId, item);
+                        container.appendChild(pill);
+                    }
+                });
+            });
+        }
+
+        function createPill(id, item) {
+            const pill = document.createElement("div");
+            pill.className = "pill";
+            pill.dataset.id = id;
+            pill.textContent = item.title;
+            const colors = GROUP_COLORS[item.group];
+            pill.style.backgroundColor = colors.accent;
+            pill.style.color = colors.text;
+            pill.addEventListener("click", (e) => showPopover(id, item, e));
+            return pill;
+        }
+
+        function createBarPill(id, item) {
+            const pill = document.createElement("div");
+            pill.className = "bar-pill";
+            pill.dataset.id = id;
+            pill.textContent = item.title;
+            const colors = GROUP_COLORS[item.group];
+            pill.style.backgroundColor = colors.accent;
+            pill.style.color = colors.text;
+            pill.addEventListener("click", (e) => showPopover(id, item, e));
+            return pill;
+        }
+
+        function showPopover(id, item, event) {
+            const popover = document.getElementById("popover");
+            const backdrop = document.getElementById("backdrop");
+            const colors = GROUP_COLORS[item.group];
+
+            // Build relevance badges
+            let relevanceLine = "";
+            if (item.relevance && item.relevance.length > 0 && item.relevance.length < 4) {
+                const labels = item.relevance.map(key => {
+                    const opt = FILTER_OPTIONS.find(f => f.key === key);
+                    return opt ? opt.label : key;
+                });
+                relevanceLine = `<div style="font-size:10px; color: rgba(255,255,255,0.5); margin-top:4px;">${labels.join(" · ")}</div>`;
+            }
+
+            popover.innerHTML = `
+                <button class="popover-close" onclick="closePopover()">×</button>
+                <div class="popover-category" style="color: ${colors.accent};">${item.category}</div>
+                <div class="popover-title">${item.title}</div>
+                <div class="popover-divider" style="background-color: ${colors.accent};"></div>
+                <div class="popover-desc">${item.desc}</div>
+                ${relevanceLine}
+            `;
+            popover.style.borderColor = colors.accent;
+
+            const rect = event.target.getBoundingClientRect();
+            const popoverWidth = 360;
+            let left = rect.left - popoverWidth - 20;
+            let top = rect.top;
+
+            if (left < 10) {
+                left = rect.right + 20;
+            }
+
+            if (top + popover.offsetHeight > window.innerHeight) {
+                top = window.innerHeight - popover.offsetHeight - 20;
+            }
+
+            popover.style.left = left + "px";
+            popover.style.top = top + "px";
+            popover.classList.add("active");
+            backdrop.classList.add("active");
+        }
+
+        function closePopover() {
+            document.getElementById("popover").classList.remove("active");
+            document.getElementById("backdrop").classList.remove("active");
+        }
+
+        document.getElementById("backdrop").addEventListener("click", closePopover);
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closePopover();
+        });
+
+        document.addEventListener("DOMContentLoaded", () => {
+            renderFilterBar();
+            renderLayers();
+            renderBars();
+        });
+    </script>
+</body>
+</html>
